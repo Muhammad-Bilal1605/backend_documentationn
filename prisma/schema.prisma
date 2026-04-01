@@ -1,0 +1,192 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Admin {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  hash      String
+  profileId Int?     @unique
+  profile   Profile? @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  prescription Prescription[]
+  sales        Sale[]
+}
+
+model Pharmacist {
+  id            Int      @id @default(autoincrement())
+  email         String   @unique
+  hash          String
+  licenceNumber String?
+  profileId     Int?     @unique
+  profile       Profile? @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sale         Sale[]
+  prescription Prescription[]
+}
+
+model Supplier {
+  id             Int      @id @default(autoincrement())
+  email          String   @unique
+  hash           String
+  companyName    String?
+  companyContact Int?
+  profileId      Int?     @unique
+  profile        Profile? @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  medicine Medicine[]
+}
+
+model Staff {
+  id          Int      @id @default(autoincrement())
+  email       String   @unique
+  hash        String
+  profileId   Int?     @unique
+  profile     Profile? @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  designation String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Customer {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  hash      String
+  profileId Int?     @unique
+  profile   Profile? @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sale         Sale[]
+  prescription Prescription[]
+}
+
+model Profile {
+  id          Int     @id @default(autoincrement())
+  firstName   String?
+  lastName    String?
+  phoneNumber Int?
+
+  admin Admin?
+
+  pharmacist Pharmacist?
+
+  staff Staff?
+
+  supplier Supplier?
+
+  customer Customer?
+}
+
+model Medicine {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  price       Float
+  stock       Int
+  expiryDate  DateTime
+  isActive    Boolean  @default(true)
+
+  supplierId Int
+  supplier   Supplier @relation(fields: [supplierId], references: [id])
+
+  salesMedicines        SalesMedicine[]
+  prescriptionMedicines PrescriptionMedicine[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum SaleStatus {
+  COMPLETED
+  CANCELLED
+}
+
+model Sale {
+  id          Int        @id @default(autoincrement())
+  totalAmount Float
+  status      SaleStatus @default(COMPLETED)
+
+  pharmacistId Int?
+  pharmacist   Pharmacist? @relation(fields: [pharmacistId], references: [id])
+
+  adminId Int?
+  admin   Admin? @relation(fields: [adminId], references: [id])
+
+  customerId Int
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  prescriptionId Int?          @unique
+  prescription   Prescription? @relation(fields: [prescriptionId], references: [id])
+
+  medicines SalesMedicine[]
+
+  createdAt DateTime @default(now())
+}
+
+model SalesMedicine {
+  id Int @id @default(autoincrement())
+
+  saleId Int
+  sale   Sale @relation(fields: [saleId], references: [id], onDelete: Cascade)
+
+  medicineId Int
+  medicine   Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+
+  quantity    Int
+  priceAtSale Float
+
+  @@unique([saleId, medicineId])
+}
+
+model Prescription {
+  id Int @id @default(autoincrement())
+
+  customerId Int
+  customer   Customer @relation(fields: [customerId], references: [id])
+
+  pharmacistId Int?
+  pharmacist   Pharmacist? @relation(fields: [pharmacistId], references: [id])
+
+  adminId Int?
+  admin   Admin? @relation(fields: [adminId], references: [id])
+
+  notes String?
+
+  sale Sale?
+
+  medicines PrescriptionMedicine[]
+
+  createdAt DateTime @default(now())
+}
+
+model PrescriptionMedicine {
+  id Int @id @default(autoincrement())
+
+  prescriptionId Int
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+
+  medicineId Int
+  medicine   Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+
+  quantity Int
+
+  @@unique([prescriptionId, medicineId])
+}
